@@ -117,14 +117,28 @@ untouched but unused – anonymous access only, per spec.
 - A monthly archive of an active player can exceed 1.5 MB, so the generic
   response size limit was raised to 5 MB.
 
-## Board annotations and the future "brilliant" classification
+## Board annotations, Great and Brilliant
 
 - The destination square of the played move shows the classification colour
-  plus an icon badge (`lucide-react`: star, check, triangle-alert, x,
-  octagon-x); the origin square is outlined. Colours come from
-  `classificationStyles` in `resources/js/lib/chess.ts`, icons from
+  plus an icon badge (`lucide-react`: sparkles, zap, star, check,
+  triangle-alert, x, octagon-x); the origin square is outlined. Colours come
+  from `classificationStyles` in `resources/js/lib/chess.ts`, icons from
   `ClassificationIcon.tsx`.
-- There is no `brilliant` classification yet. Adding one later only requires a
-  new `MoveClassification` case, a style-map entry, an icon mapping (e.g.
-  `Sparkles`) and a classifier heuristic (e.g. sacrifice detection); the DB
-  column is a string, so no migration is needed.
+- **Great** needs alternatives, so the engine runs with `MultiPV=3` and lines
+  2..n are stored in `analysis_positions.alternatives` (JSON). Rule
+  (`SpecialMoveDetector`): the played move is the engine best move and the
+  win-chance gap to the second line is >= `CHESS_CLASSIFICATION_GREAT_GAP`
+  (0.15). This works for attacking and defensive "only moves" alike.
+- **Brilliant** is a PV-aware sacrifice heuristic: along the engine's main
+  line the mover's own material loss minus the opponent's material gain must be
+  >= `CHESS_CLASSIFICATION_BRILLIANT_SACRIFICE` (200cp) while the win chance
+  after the move is >= `CHESS_CLASSIFICATION_BRILLIANT_WIN_CHANCE` (0.55).
+  Comparing own/opponent material separately avoids flagging a queen trade
+  while already up a queen. A brilliant move is never assigned when the base
+  classification is a blunder.
+- Precedence: brilliant > great > best > loss-based classification.
+- MultiPV makes the analysis ~30-50% slower; `CHESS_ENGINE_MULTIPV=1` disables
+  Great detection but keeps everything else working.
+- `analysis_version` is part of the analysis de-duplication key, so bumping it
+  (e.g. after heuristic changes) creates fresh analyses instead of reusing old
+  results without alternatives.

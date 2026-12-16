@@ -60,8 +60,12 @@ environment variables (see `.env.example`):
 | `CHESS_DEPTH_MIN` / `_MAX` / `_DEFAULT` | 8 / 24 / 14 | User-selectable depth |
 | `CHESS_ENGINE_THREADS` | 1 | Stockfish threads **per worker** |
 | `CHESS_ENGINE_HASH` | 128 | Stockfish hash in MB |
+| `CHESS_ENGINE_MULTIPV` | 3 | Engine lines per position (needed for Great moves; 1 disables it) |
 | `CHESS_ENGINE_POSITION_TIMEOUT` | 120 | Seconds per position |
 | `CHESS_ENGINE_JOB_TIMEOUT` | 3600 | Seconds per job |
+| `CHESS_CLASSIFICATION_GREAT_GAP` | 0.15 | Win-chance gap to the second line for a Great move |
+| `CHESS_CLASSIFICATION_BRILLIANT_SACRIFICE` | 200 | Minimum sacrifice in centipawns for a Brilliant move |
+| `CHESS_CLASSIFICATION_BRILLIANT_WIN_CHANCE` | 0.55 | Minimum win chance after a Brilliant move |
 | `CHESS_RETENTION_DAYS` | 30 | Pruned daily by the scheduler |
 | `CHESS_RATE_LIMIT_CREATE` | 10 | `POST /analyses` per minute per IP |
 | `CHESS_RATE_LIMIT_POLL` | 120 | Polling requests per minute per IP |
@@ -81,7 +85,8 @@ rejected with a hint to use the tab or paste the PGN.
 
 Scaling: workers are stateless, so `docker compose up -d --scale worker=4`
 works. Keep `workers × CHESS_ENGINE_THREADS` below the number of CPU cores and
-give each worker its own hash budget (`CHESS_ENGINE_HASH`).
+give each worker its own hash budget (`CHESS_ENGINE_HASH`). MultiPV (default 3,
+needed for Great moves) increases analysis time by roughly 30–50 %.
 
 ## Development
 
