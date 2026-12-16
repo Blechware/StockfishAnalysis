@@ -1,8 +1,15 @@
 name: chess-analysis
 
 x-app: &app
+  build:
+    context: .
+    target: app
+    args:
+      PHP_VERSION: ${PHP_VERSION:-8.5}
   image: chess-analysis-app:latest
   env_file: .env
+  environment:
+    APP_KEY: ${APP_KEY:?APP_KEY is empty - run "php artisan key:generate" or set it in .env}
   restart: unless-stopped
 
 services:

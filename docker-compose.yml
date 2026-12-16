@@ -8,6 +8,9 @@ x-app: &app
       PHP_VERSION: ${PHP_VERSION:-8.5}
   image: chess-analysis-app:dev
   env_file: .env
+  environment:
+    # Zero-config local dev. Production must provide a real key (see prod compose).
+    APP_KEY: ${APP_KEY:-base64:YQTO3eZdS+PvTYP65uOBYApfYNZKJPKX88sEPzZqnDI=}
   volumes:
     - ./:/var/www/html
     - app-storage:/var/www/html/storage
