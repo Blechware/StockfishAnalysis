@@ -1,9 +1,9 @@
 # Chess Analysis
 
-Paste a Lichess link or a PGN, pick a depth and get a full Stockfish analysis of
-the game: evaluation bar, best moves, move classifications
-(inaccuracy/mistake/blunder), evaluation graph, per-side accuracy and the
-detected opening – updated live while the engine is running.
+Paste a Lichess link or a PGN, pick a game from your Chess.com account, choose a
+depth and get a full Stockfish analysis of the game: evaluation bar, best moves,
+move classifications (inaccuracy/mistake/blunder), evaluation graph, per-side
+accuracy and the detected opening – updated live while the engine is running.
 
 Built as a Laravel monolith with an Inertia/React/Tailwind frontend. Stockfish
 only ever runs inside queue workers, never in web requests.
@@ -39,8 +39,8 @@ Dev mode uses a throwaway `APP_KEY` default. For production, set a real one
 ## How it works
 
 1. `POST /analyses` validates the input, fetches/parses the game
-   (`LichessImporter` or `PgnImporter`), stores a `Game` and a queued
-   `Analysis`, and dispatches `AnalyzeGameJob`.
+   (`LichessImporter`, `ChessComImporter` or `PgnImporter`), stores a `Game` and
+   a queued `Analysis`, and dispatches `AnalyzeGameJob`.
 2. The worker runs Stockfish over every position (one process per game) and
    saves each result as soon as it is available, updating `progress`.
 3. Afterwards moves are classified from win-chance losses, accuracy is
@@ -65,6 +65,19 @@ environment variables (see `.env.example`):
 | `CHESS_RETENTION_DAYS` | 30 | Pruned daily by the scheduler |
 | `CHESS_RATE_LIMIT_CREATE` | 10 | `POST /analyses` per minute per IP |
 | `CHESS_RATE_LIMIT_POLL` | 120 | Polling requests per minute per IP |
+| `CHESS_CHESSCOM_MONTHS` | 1 | Months of Chess.com archives searched |
+| `CHESS_CHESSCOM_MAX_GAMES` | 20 | Games listed per Chess.com lookup |
+| `CHESS_CHESSCOM_CACHE_TTL` | 3600 | Seconds Chess.com responses are cached |
+| `CHESS_RATE_LIMIT_CHESSCOM` | 30 | Chess.com lookup requests per minute per IP |
+
+### Chess.com
+
+The Chess.com tab uses the official [Published-Data API](https://www.chess.com/news/view/published-data-api).
+It is read-only and anonymous – there is no SSO/OAuth, so "connecting your
+account" simply means entering your username or a `chess.com/member/{name}`
+link. Only public games of the last month are listed, and only standard chess
+(variants are filtered out). Chess.com links pasted into the general input are
+rejected with a hint to use the tab or paste the PGN.
 
 Scaling: workers are stateless, so `docker compose up -d --scale worker=4`
 works. Keep `workers × CHESS_ENGINE_THREADS` below the number of CPU cores and
@@ -113,7 +126,7 @@ app/
     Analysis/       PositionAnalyzer, WinChance, MoveClassifier, AccuracyCalculator, OpeningDetector
     Chess/          PChessRules, PgnReader
     Engine/         StockfishEngine, UciParser
-    Import/         ImporterManager, LichessImporter, PgnImporter
+    Import/         ImporterManager, LichessImporter, ChessComClient, ChessComImporter, PgnImporter
   Jobs/             AnalyzeGameJob
 database/data/openings/   lichess-org/chess-openings TSVs (CC0)
 resources/js/pages/       Home.tsx, Analysis.tsx

@@ -98,3 +98,31 @@ boots, so tests never touch the development database.
 
 The default Laravel auth scaffolding (`User` model, users migration) is left
 untouched but unused – anonymous access only, per spec.
+
+## Chess.com integration (official Published-Data API)
+
+- No SSO/OAuth: Chess.com does not offer third-party login. The official
+  PubAPI is read-only and anonymous, so "connecting an account" means entering
+  the username (or a `chess.com/member/{name}` link).
+- Games are only available per player and month, so the UI lists the last
+  month's finished standard-chess games and the user picks one.
+- The list endpoint returns an opaque reference `chesscom:{username}:{gameId}`
+  per game; `POST /analyses` accepts it and `ChessComImporter` re-fetches the
+  cached archive and finds the game by id. This keeps the `GameImporter`
+  interface (`import(string $input)`) unchanged.
+- Only `https://api.chess.com/pub/` URLs are requested, including archive URLs
+  returned by the API (allowlist checked on every request).
+- Responses are cached for an hour (Chess.com refreshes its data at most every
+  12–24 h).
+- A monthly archive of an active player can exceed 1.5 MB, so the generic
+  response size limit was raised to 5 MB.
+
+## Board annotations and the future "brilliant" classification
+
+- The destination square of the played move shows the classification colour
+  plus a symbol badge; the origin square is outlined. Both derive from
+  `classificationStyles` in `resources/js/lib/chess.ts`.
+- There is no `brilliant` classification yet. Adding one later only requires a
+  new `MoveClassification` case, a style-map entry and a classifier heuristic
+  (e.g. sacrifice detection); the DB column is a string, so no migration is
+  needed.
