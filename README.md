@@ -1,58 +1,131 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Chess Analysis
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Paste a Lichess link or a PGN, pick a depth and get a full Stockfish analysis of
+the game: evaluation bar, best moves, move classifications
+(inaccuracy/mistake/blunder), evaluation graph, per-side accuracy and the
+detected opening – updated live while the engine is running.
 
-## About Laravel
+Built as a Laravel monolith with an Inertia/React/Tailwind frontend. Stockfish
+only ever runs inside queue workers, never in web requests.
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+## Stack
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+| Area | Choice |
+|---|---|
+| Backend | Laravel 13, PHP 8.5 |
+| Frontend | React + TypeScript (Inertia.js), Vite, Tailwind CSS 4 |
+| Data fetching | TanStack Query (polling) |
+| Database | PostgreSQL |
+| Queue / cache / sessions | Redis |
+| Engine | Stockfish 19 (official release binary, UCI) |
+| Tests | PHPUnit, Vitest |
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
-
-## Learning Laravel
-
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
-
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
-
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
-
-## Agentic Development
-
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+## Quick start (Docker)
 
 ```bash
-composer require laravel/boost --dev
-
-php artisan boost:install
+cp .env.example .env
+docker compose up -d --build
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+Open <http://localhost:8080>.
 
-## Contributing
+On first start the `init` service runs the migrations and seeds the openings
+(~40 s, only once). The Vite container provides hot reload on port 5173; if you
+don't need it, `docker compose up -d app web worker scheduler db redis init`.
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+If `APP_KEY` is empty in your `.env`:
 
-## Code of Conduct
+```bash
+docker compose exec app php artisan key:generate
+```
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+## How it works
 
-## Security Vulnerabilities
+1. `POST /analyses` validates the input, fetches/parses the game
+   (`LichessImporter` or `PgnImporter`), stores a `Game` and a queued
+   `Analysis`, and dispatches `AnalyzeGameJob`.
+2. The worker runs Stockfish over every position (one process per game) and
+   saves each result as soon as it is available, updating `progress`.
+3. Afterwards moves are classified from win-chance losses, accuracy is
+   computed per side and the opening is detected by EPD matching.
+4. The analysis page polls `GET /api/analyses/{id}` and renders partial results
+   while the job is running.
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+## Configuration
 
-## License
+Everything chess-specific lives in `config/chess.php` and is controlled by
+environment variables (see `.env.example`):
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+| Variable | Default | Meaning |
+|---|---|---|
+| `STOCKFISH_PATH` | `/usr/local/bin/stockfish` | Engine binary |
+| `STOCKFISH_VERSION` | `sf_19` | Used for analysis de-duplication |
+| `CHESS_DEPTH_MIN` / `_MAX` / `_DEFAULT` | 8 / 24 / 14 | User-selectable depth |
+| `CHESS_ENGINE_THREADS` | 1 | Stockfish threads **per worker** |
+| `CHESS_ENGINE_HASH` | 128 | Stockfish hash in MB |
+| `CHESS_ENGINE_POSITION_TIMEOUT` | 120 | Seconds per position |
+| `CHESS_ENGINE_JOB_TIMEOUT` | 3600 | Seconds per job |
+| `CHESS_RETENTION_DAYS` | 30 | Pruned daily by the scheduler |
+| `CHESS_RATE_LIMIT_CREATE` | 10 | `POST /analyses` per minute per IP |
+| `CHESS_RATE_LIMIT_POLL` | 120 | Polling requests per minute per IP |
+
+Scaling: workers are stateless, so `docker compose up -d --scale worker=4`
+works. Keep `workers × CHESS_ENGINE_THREADS` below the number of CPU cores and
+give each worker its own hash budget (`CHESS_ENGINE_HASH`).
+
+## Development
+
+The app runs in Docker; there is no need to install PHP or Node locally.
+
+```bash
+# Backend tests (in-memory SQLite, fake engine + one real-Stockfish test)
+docker compose exec app php artisan test
+
+# Static analysis and code style
+docker compose exec app vendor/bin/phpstan analyse
+docker compose exec app vendor/bin/pint --test
+
+# Frontend type check and unit tests
+docker compose exec vite npm run types
+docker compose exec vite npm test
+
+# Analyze a single FEN with the real engine
+docker compose exec worker php artisan chess:analyze-fen "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1" --depth=12
+
+# Prune old games/analyses manually
+docker compose exec app php artisan chess:prune --days=30
+```
+
+## Production-ish deployment
+
+```bash
+cp .env.example .env   # set APP_ENV=production, APP_DEBUG=false, APP_KEY, APP_URL, DB/REDIS credentials
+docker compose -f docker-compose.prod.yml build
+docker compose -f docker-compose.prod.yml up -d
+```
+
+The production file builds a separate nginx image with the compiled frontend
+and does not mount the source tree.
+
+## Project layout
+
+```
+app/
+  Contracts/        EngineInterface, ChessRulesInterface, GameImporter
+  Services/
+    Analysis/       PositionAnalyzer, WinChance, MoveClassifier, AccuracyCalculator, OpeningDetector
+    Chess/          PChessRules, PgnReader
+    Engine/         StockfishEngine, UciParser
+    Import/         ImporterManager, LichessImporter, PgnImporter
+  Jobs/             AnalyzeGameJob
+database/data/openings/   lichess-org/chess-openings TSVs (CC0)
+resources/js/pages/       Home.tsx, Analysis.tsx
+docs/DECISIONS.md         Choices and deviations from the spec
+```
+
+## Licenses and data
+
+- Opening data: [lichess-org/chess-openings](https://github.com/lichess-org/chess-openings) (CC0).
+- Stockfish is GPLv3; the binary is downloaded from the official release and
+  checksum-verified in the Docker build. This application talks to it over UCI
+  as a separate process.

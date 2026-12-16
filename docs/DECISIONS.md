@@ -1,0 +1,100 @@
+# Decisions
+
+Deviations from `AGENTS.md` and choices made where the spec was ambiguous.
+Newest decisions at the bottom.
+
+## Chess rules library
+
+`chesslablab/php-chess` could not be installed from Packagist. We use
+[`p-chess/chess`](https://packagist.org/packages/p-chess/chess) (MIT, maintained
+fork of `akondas/chess.php`, PHP ^8.1) behind `ChessRulesInterface`. It provides
+move generation, legality checks, SAN encoding and FEN serialization.
+
+The library has no PGN reader, so `App\Services\Chess\PgnReader` tokenizes the
+main line of the first game (tags, comments, variations, NAGs, annotations,
+`0-0` castling). It does **not** generate moves: every SAN token is replayed
+through the library, which validates it.
+
+## Testing framework
+
+PHPUnit instead of Pest: the Pest 5 release in the lock window requires
+PHPUnit 13 while the Laravel 13 skeleton ships PHPUnit 12. Spec allows either.
+
+## Accuracy formula
+
+`winPercent = 50 + 50 * winChance` per position; per move the loss is
+`max(0, winPercentBefore - winPercentAfter)` from the mover's perspective.
+Side accuracy is `clamp(100 - average(loss), 0, 100)`. Documented in
+`AccuracyCalculator`. Lichess uses a more elaborate per-move accuracy curve;
+the thresholds stay configurable in `config/chess.php` so they can be tuned.
+
+## Classification
+
+- `best` when the played move equals the engine's best move *and* the loss is
+  below the inaccuracy threshold.
+- Otherwise `good` (default), `inaccuracy`, `mistake`, `blunder` by win-chance
+  loss thresholds (0.10 / 0.20 / 0.30, configurable).
+- Mate handling: losing a forced mate is at least a blunder; walking into a
+  forced mate is always a blunder.
+
+## Opening detection
+
+- Data: `lichess-org/chess-openings` TSV files (CC0, public domain), vendored
+  under `database/data/openings` and seeded into the `openings` table.
+- Matching is done on EPD (first four FEN fields), so transpositions are
+  detected. The deepest matching position wins.
+- `games.opening_ply` was added (spec only listed `opening_eco` /
+  `opening_name`) and stores the last ply that matched theory.
+
+## Engine and version
+
+- `StockfishEngine` is the only implementation of `EngineInterface`;
+  `FakeEngine` is used in tests.
+- Engine scores are normalized to White's perspective in the engine wrapper
+  (`UciParser::toWhitePerspective`).
+- `engine_version` for deduplication comes from `STOCKFISH_VERSION` (set to
+  `sf_19` in the Docker image) because the engine only runs inside queue
+  workers, never in web requests.
+
+## Analysis persistence
+
+- All position rows (FEN, SAN, UCI) are created before the engine runs, so the
+  move list is complete immediately and the UI can render partial results.
+- The job is idempotent: it skips plies that already have an evaluation, so a
+  re-dispatched failed analysis resumes instead of recomputing.
+- `ShouldBeUnique` per analysis id; one try; failures mark the analysis
+  `failed` with the error message.
+
+## Docker
+
+- Runtime base is `php:8.5-fpm-trixie`. The official Stockfish 19 universal
+  Linux binary needs a recent glibc; it does not run on bookworm (verified).
+- Stockfish is downloaded from the official GitHub release at build time and
+  verified against a pinned SHA-256.
+- Vite runs in `node:22-alpine` – every Node tool (local runs included) must use
+  the same libc variant, because `node_modules` contains platform binaries.
+- Dev compose mounts the source; `storage/` and `bootstrap/cache/` are named
+  volumes so the www-data user can write to them.
+- Production compose builds two images: the app (php-fpm) and nginx with the
+  compiled frontend baked in.
+
+## Tests and environment
+
+Docker compose injects `APP_ENV`, `DB_*`, `QUEUE_CONNECTION`, … into the
+process environment, which takes precedence over `phpunit.xml`. `tests/TestCase`
+forces the test values (`testing`, in-memory SQLite) before the application
+boots, so tests never touch the development database.
+
+## Frontend
+
+- `react-chessboard` v5 (options object API), `Recharts` for the evaluation
+  graph, `@tanstack/react-query` for polling.
+- `useAnalysis(id)` is the only data source; switching to SSE/WebSockets later
+  only changes this hook.
+- `chess.js` was evaluated and dropped: all positions and SAN moves come from
+  the backend, the board is read-only.
+
+## Unused skeleton parts
+
+The default Laravel auth scaffolding (`User` model, users migration) is left
+untouched but unused – anonymous access only, per spec.
