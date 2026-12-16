@@ -1,6 +1,6 @@
 export type AnalysisStatus = 'queued' | 'running' | 'completed' | 'failed';
 
-export type MoveClassification = 'best' | 'good' | 'inaccuracy' | 'mistake' | 'blunder';
+export type MoveClassification = 'brilliant' | 'great' | 'best' | 'good' | 'inaccuracy' | 'mistake' | 'blunder';
 
 export interface AnalysisPosition {
     ply: number;

@@ -1,12 +1,10 @@
-import { Check, OctagonX, Star, TriangleAlert, X } from 'lucide-react';
+import { Check, OctagonX, Sparkles, Star, TriangleAlert, X, Zap } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import type { MoveClassification } from '@/types';
 
-/**
- * Icon per move classification. A future `brilliant` case would map to
- * `Sparkles` here (plus an entry in classificationStyles).
- */
 const icons: Record<MoveClassification, LucideIcon> = {
+    brilliant: Sparkles,
+    great: Zap,
     best: Star,
     good: Check,
     inaccuracy: TriangleAlert,

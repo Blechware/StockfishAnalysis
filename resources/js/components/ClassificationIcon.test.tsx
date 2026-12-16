@@ -3,7 +3,15 @@ import { describe, expect, it } from 'vitest';
 import ClassificationIcon from './ClassificationIcon';
 import type { MoveClassification } from '@/types';
 
-const classifications: MoveClassification[] = ['best', 'good', 'inaccuracy', 'mistake', 'blunder'];
+const classifications: MoveClassification[] = [
+    'brilliant',
+    'great',
+    'best',
+    'good',
+    'inaccuracy',
+    'mistake',
+    'blunder',
+];
 
 describe('ClassificationIcon', () => {
     it.each(classifications)('renders an svg for %s', (classification) => {

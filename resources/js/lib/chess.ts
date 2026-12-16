@@ -56,6 +56,16 @@ export const classificationStyles: Record<
     MoveClassification,
     { className: string; boardColor: string; badgeColor: string }
 > = {
+    brilliant: {
+        className: 'text-cyan-600 dark:text-cyan-400',
+        boardColor: 'rgba(6, 182, 212, 0.5)',
+        badgeColor: '#0891b2',
+    },
+    great: {
+        className: 'text-sky-600 dark:text-sky-400',
+        boardColor: 'rgba(14, 165, 233, 0.45)',
+        badgeColor: '#0284c7',
+    },
     best: {
         className: 'text-emerald-600 dark:text-emerald-400',
         boardColor: 'rgba(16, 185, 129, 0.45)',
