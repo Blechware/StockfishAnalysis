@@ -171,7 +171,13 @@ export default function Analysis({ analysis: initial }: AnalysisPageProps) {
                             <EvalBar whitePercent={whitePercent} label={evalLabel} />
                         </div>
                         <div className="min-w-0 flex-1">
-                            <Board fen={fen} orientation={orientation} bestMoveUci={current?.best_move_uci ?? null} />
+                            <Board
+                                fen={fen}
+                                orientation={orientation}
+                                bestMoveUci={current?.best_move_uci ?? null}
+                                lastMoveUci={current?.move_uci ?? null}
+                                classification={current?.classification ?? null}
+                            />
                         </div>
                     </div>
 

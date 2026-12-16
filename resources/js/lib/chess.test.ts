@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatEvaluation, moveNumber, uciSquares, winChancePercent } from './chess';
+import { formatEvaluation, moveNumber, squarePosition, uciSquares, winChancePercent } from './chess';
 
 describe('winChancePercent', () => {
     it('maps -1..1 to 0..100', () => {
@@ -52,5 +52,23 @@ describe('moveNumber', () => {
         expect(moveNumber(2)).toBe(2);
         expect(moveNumber(3)).toBe(2);
         expect(moveNumber(46)).toBe(24);
+    });
+});
+
+describe('squarePosition', () => {
+    it('maps squares in white orientation', () => {
+        expect(squarePosition('a8', 'white')).toEqual({ left: 0, top: 0 });
+        expect(squarePosition('e4', 'white')).toEqual({ left: 50, top: 50 });
+        expect(squarePosition('h1', 'white')).toEqual({ left: 87.5, top: 87.5 });
+    });
+
+    it('flips the board in black orientation', () => {
+        expect(squarePosition('a8', 'black')).toEqual({ left: 87.5, top: 87.5 });
+        expect(squarePosition('h1', 'black')).toEqual({ left: 0, top: 0 });
+    });
+
+    it('rejects invalid squares', () => {
+        expect(squarePosition('z9', 'white')).toBeNull();
+        expect(squarePosition('', 'white')).toBeNull();
     });
 });

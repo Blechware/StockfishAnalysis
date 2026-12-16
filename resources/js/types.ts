@@ -56,3 +56,29 @@ export interface DepthSettings {
     max: number;
     default: number;
 }
+
+export interface ChessComProfile {
+    username: string;
+    name: string | null;
+    avatar: string | null;
+    url: string | null;
+}
+
+export interface ChessComGame {
+    id: string;
+    url: string;
+    import_input: string;
+    white: string | null;
+    black: string | null;
+    white_rating: number | null;
+    black_rating: number | null;
+    result: string | null;
+    time_class: string | null;
+    time_control: string | null;
+    end_time: number;
+}
+
+export interface ChessComGamesResponse {
+    profile: ChessComProfile;
+    games: ChessComGame[];
+}
