@@ -33,11 +33,8 @@ On first start the `init` service runs the migrations and seeds the openings
 (~40 s, only once). The Vite container provides hot reload on port 5173; if you
 don't need it, `docker compose up -d app web worker scheduler db redis init`.
 
-If `APP_KEY` is empty in your `.env`:
-
-```bash
-docker compose exec app php artisan key:generate
-```
+Dev mode uses a throwaway `APP_KEY` default. For production, set a real one
+(`php artisan key:generate` writes it to `.env`).
 
 ## How it works
 
