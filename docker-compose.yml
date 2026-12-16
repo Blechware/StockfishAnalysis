@@ -13,6 +13,9 @@ x-app: &app
     APP_KEY: ${APP_KEY:-base64:YQTO3eZdS+PvTYP65uOBYApfYNZKJPKX88sEPzZqnDI=}
   volumes:
     - ./:/var/www/html
+    # The source bind mount above hides the dependencies baked into the image,
+    # so keep vendor/ in its own volume (initialized from the image on first use).
+    - app-vendor:/var/www/html/vendor
     - app-storage:/var/www/html/storage
     - app-bootstrap-cache:/var/www/html/bootstrap/cache
 
@@ -65,7 +68,8 @@ services:
     user: "${VITE_UID:-1000}:${VITE_GID:-1000}"
     volumes:
       - ./:/var/www/html
-    command: npm run dev -- --host 0.0.0.0
+    # node_modules is absent from the bind mount on a fresh checkout.
+    command: sh -c "[ -d node_modules/vite ] || npm ci; exec npm run dev -- --host 0.0.0.0"
     ports:
       - "5173:5173"
 
@@ -97,5 +101,6 @@ services:
 volumes:
   db-data:
   redis-data:
+  app-vendor:
   app-storage:
   app-bootstrap-cache:
