@@ -32,6 +32,10 @@ describe('formatEvaluation', () => {
     it('handles missing scores', () => {
         expect(formatEvaluation(null, null)).toBe('–');
     });
+
+    it('shows a balanced position as 0.0', () => {
+        expect(formatEvaluation(0, null)).toBe('0.0');
+    });
 });
 
 describe('uciSquares', () => {

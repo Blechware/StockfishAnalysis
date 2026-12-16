@@ -78,6 +78,25 @@ the thresholds stay configurable in `config/chess.php` so they can be tuned.
 - Production compose builds two images: the app (php-fpm) and nginx with the
   compiled frontend baked in.
 
+## Frontend redesign (Knightly)
+
+- Tailwind v4 has no `tailwind.config.js`. `darkMode: 'class'` is implemented as
+  `@custom-variant dark (&:where(.dark, .dark *))` in `resources/css/app.css`.
+- The theme preference lives in `localStorage` (`knightly-theme`). An inline
+  script in `app.blade.php` applies it before first paint to avoid a flash;
+  `prefers-color-scheme` is the fallback when nothing is stored.
+- Colour tokens (`page`, `tint`, `surface`, `elevated`, `line`, `ink`, `muted`,
+  `primary`) are CSS variables mapped into Tailwind with `@theme inline`, so
+  light/dark values are defined in exactly one place.
+- Fonts (Nunito for headings, Plus Jakarta Sans for UI, JetBrains Mono with
+  tabular numerals for notation/evals) are loaded from Google Fonts in the
+  Blade template.
+- The summary donut, evaluation graph markers and legends show all seven
+  `MoveClassification` values (Brilliant, Great, Best, Good, Inaccuracy,
+  Mistake, Blunder), each with its own colour, symbol and label.
+- Board colours are `#F4F7F0`/`#769656`; pieces are react-chessboard's built-in
+  MIT-licensed SVGs (no proprietary Chess.com/Lichess assets).
+
 ## Tests and environment
 
 Docker compose injects `APP_ENV`, `DB_*`, `QUEUE_CONNECTION`, … into the

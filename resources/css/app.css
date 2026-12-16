@@ -1,19 +1,138 @@
 @import 'tailwindcss';
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../../storage/framework/views/*.php';
 @source '../js/**/*.tsx';
 @source '../js/**/*.ts';
 
 @theme {
-    --font-sans: ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol',
-        'Noto Color Emoji';
+    --font-sans: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji';
+    --font-display: 'Nunito', ui-sans-serif, system-ui, sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
-html {
-    color-scheme: light;
+/*
+ * Knightly design tokens. Every colour is a CSS variable so a single `.dark`
+ * class on <html> re-themes the whole app (Tailwind v4 has no config file).
+ */
+@theme inline {
+    --color-page: var(--kn-page);
+    --color-tint: var(--kn-tint);
+    --color-surface: var(--kn-surface);
+    --color-elevated: var(--kn-elevated);
+    --color-line: var(--kn-line);
+    --color-ink: var(--kn-ink);
+    --color-muted: var(--kn-muted);
+    --color-primary: var(--kn-primary);
+    --color-primary-hover: var(--kn-primary-hover);
+    --color-board-light: #f4f7f0;
+    --color-board-dark: #769656;
 }
 
-html.dark {
-    color-scheme: dark;
+:root {
+    --kn-page: #f8fafc;
+    --kn-tint: #eef2ff;
+    --kn-surface: #ffffff;
+    --kn-elevated: #f8fafc;
+    --kn-line: #e0e7ff;
+    --kn-ink: #1e1b4b;
+    --kn-muted: #64748b;
+    --kn-primary: #4f46e5;
+    --kn-primary-hover: #4338ca;
+}
+
+.dark {
+    --kn-page: #111322;
+    --kn-tint: #1b1e36;
+    --kn-surface: #1b1e36;
+    --kn-elevated: #25294a;
+    --kn-line: #25294a;
+    --kn-ink: #f1f5f9;
+    --kn-muted: #94a3b8;
+    --kn-primary: #818cf8;
+    --kn-primary-hover: #a5b4fc;
+}
+
+@layer base {
+    html {
+        color-scheme: light;
+        scrollbar-color: var(--kn-line) transparent;
+    }
+
+    html.dark {
+        color-scheme: dark;
+    }
+
+    body {
+        @apply bg-page font-sans text-ink antialiased;
+    }
+
+    h1,
+    h2,
+    h3,
+    h4 {
+        @apply font-display;
+    }
+
+    :focus-visible {
+        @apply outline-none ring-2 ring-primary ring-offset-2 ring-offset-page;
+    }
+
+    .font-mono {
+        font-variant-numeric: tabular-nums;
+    }
+
+    input[type='range'] {
+        -webkit-appearance: none;
+        appearance: none;
+        height: 6px;
+        border-radius: 9999px;
+        background: var(--kn-line);
+    }
+
+    input[type='range']::-webkit-slider-thumb {
+        -webkit-appearance: none;
+        appearance: none;
+        width: 18px;
+        height: 18px;
+        border-radius: 9999px;
+        background: var(--kn-primary);
+        border: 3px solid var(--kn-surface);
+        box-shadow: 0 1px 4px rgb(0 0 0 / 0.25);
+        cursor: pointer;
+    }
+
+    input[type='range']::-moz-range-thumb {
+        width: 18px;
+        height: 18px;
+        border-radius: 9999px;
+        background: var(--kn-primary);
+        border: 3px solid var(--kn-surface);
+        box-shadow: 0 1px 4px rgb(0 0 0 / 0.25);
+        cursor: pointer;
+    }
+
+    input[type='range']::-moz-range-track {
+        height: 6px;
+        border-radius: 9999px;
+        background: var(--kn-line);
+    }
+}
+
+@layer utilities {
+    .scrollbar-thin {
+        scrollbar-width: thin;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+    }
 }
