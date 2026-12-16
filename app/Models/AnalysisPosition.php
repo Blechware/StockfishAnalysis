@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 /**
  * @property MoveClassification|null $classification
  * @property array<int, string>|null $pv
+ * @property array<int, array{cp: ?int, mate: ?int, pv: list<string>, depth: int}>|null $alternatives
  * @property int $ply
  * @property string $fen
  * @property string|null $move_san
@@ -36,6 +37,7 @@ class AnalysisPosition extends Model
         'best_move_uci',
         'best_move_san',
         'pv',
+        'alternatives',
         'depth_reached',
         'win_chance',
         'classification',
@@ -48,6 +50,7 @@ class AnalysisPosition extends Model
             'eval_cp' => 'integer',
             'eval_mate' => 'integer',
             'pv' => 'array',
+            'alternatives' => 'array',
             'depth_reached' => 'integer',
             'win_chance' => 'float',
             'classification' => MoveClassification::class,

@@ -5,6 +5,7 @@ namespace App\Providers;
 use App\Contracts\ChessRulesInterface;
 use App\Contracts\EngineInterface;
 use App\Services\Analysis\MoveClassifier;
+use App\Services\Analysis\SpecialMoveDetector;
 use App\Services\Chess\PChessRules;
 use App\Services\Engine\StockfishEngine;
 use App\Services\Import\ChessComImporter;
@@ -29,6 +30,8 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(EngineInterface::class, fn () => StockfishEngine::fromConfig());
 
         $this->app->bind(MoveClassifier::class, fn () => MoveClassifier::fromConfig());
+
+        $this->app->bind(SpecialMoveDetector::class, fn () => SpecialMoveDetector::fromConfig());
 
         $this->app->bind(ImporterManager::class, fn ($app) => new ImporterManager([
             new LichessImporter,

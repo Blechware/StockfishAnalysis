@@ -31,7 +31,7 @@ return [
         'version' => env('STOCKFISH_VERSION', 'unknown'),
         'threads' => (int) env('CHESS_ENGINE_THREADS', 1),
         'hash' => (int) env('CHESS_ENGINE_HASH', 128),
-        'multipv' => (int) env('CHESS_ENGINE_MULTIPV', 1),
+        'multipv' => (int) env('CHESS_ENGINE_MULTIPV', 3),
         'position_timeout' => (int) env('CHESS_ENGINE_POSITION_TIMEOUT', 120),
         'job_timeout' => (int) env('CHESS_ENGINE_JOB_TIMEOUT', 3600),
         'pv_length' => (int) env('CHESS_ENGINE_PV_LENGTH', 8),
@@ -50,7 +50,32 @@ return [
         'inaccuracy' => (float) env('CHESS_CLASSIFICATION_INACCURACY', 0.10),
         'mistake' => (float) env('CHESS_CLASSIFICATION_MISTAKE', 0.20),
         'blunder' => (float) env('CHESS_CLASSIFICATION_BLUNDER', 0.30),
+
+        // A "great" move is the only move that keeps the position together:
+        // the win-chance gap to the second best engine line is large.
+        'great' => [
+            'min_gap' => (float) env('CHESS_CLASSIFICATION_GREAT_GAP', 0.15),
+        ],
+
+        // A "brilliant" move gives up material on purpose and is still good.
+        'brilliant' => [
+            'min_sacrifice_cp' => (int) env('CHESS_CLASSIFICATION_BRILLIANT_SACRIFICE', 200),
+            'min_win_chance_after' => (float) env('CHESS_CLASSIFICATION_BRILLIANT_WIN_CHANCE', 0.55),
+            'max_pv_plies' => (int) env('CHESS_CLASSIFICATION_BRILLIANT_PV_PLIES', 8),
+        ],
     ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Analysis version
+    |--------------------------------------------------------------------------
+    |
+    | Part of the analysis de-duplication key. Bump it whenever stored results
+    | or their meaning change (e.g. new classification heuristics), so old
+    | analyses are not reused.
+    |
+    */
+    'analysis_version' => (int) env('CHESS_ANALYSIS_VERSION', 2),
 
     /*
     |--------------------------------------------------------------------------

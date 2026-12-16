@@ -35,4 +35,16 @@ interface ChessRulesInterface
      * Convert a UCI move into SAN for the given position (null if illegal).
      */
     public function sanForMove(string $fen, string $uci): ?string;
+
+    /**
+     * Material of one side in centipawns (pawns 100 … queen 900, king 0).
+     *
+     * @param  string  $color  "w" or "b"
+     */
+    public function materialFor(string $fen, string $color): int;
+
+    /**
+     * Apply a UCI move and return the resulting FEN (null if illegal).
+     */
+    public function applyMove(string $fen, string $uci): ?string;
 }

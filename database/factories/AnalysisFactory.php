@@ -21,6 +21,7 @@ class AnalysisFactory extends Factory
             'depth' => 12,
             'engine_name' => 'Stockfish',
             'engine_version' => 'test',
+            'analysis_version' => (int) config('chess.analysis_version'),
             'settings' => ['threads' => 1, 'hash' => 16, 'multipv' => 1],
             'status' => AnalysisStatus::Queued,
             'progress' => 0,

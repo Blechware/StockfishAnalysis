@@ -5,6 +5,7 @@ namespace App\Services\Analysis;
 use App\Contracts\ChessRulesInterface;
 use App\Contracts\EngineInterface;
 use App\Enums\AnalysisStatus;
+use App\Enums\MoveClassification;
 use App\Models\Analysis;
 use App\Models\AnalysisPosition;
 use App\ValueObjects\EngineEvaluation;
@@ -23,6 +24,7 @@ final class PositionAnalyzer
     public function __construct(
         private readonly ChessRulesInterface $rules,
         private readonly MoveClassifier $classifier,
+        private readonly SpecialMoveDetector $specialDetector,
         private readonly AccuracyCalculator $accuracy,
         private readonly OpeningDetector $openingDetector,
     ) {}
@@ -71,6 +73,12 @@ final class PositionAnalyzer
                         ? $this->rules->sanForMove($position->fen, $evaluation->bestMoveUci)
                         : null,
                     'pv' => $evaluation->pv,
+                    'alternatives' => array_map(fn (EngineEvaluation $alternative) => [
+                        'cp' => $alternative->cp,
+                        'mate' => $alternative->mate,
+                        'pv' => $alternative->pv,
+                        'depth' => $alternative->depth,
+                    ], $evaluation->alternatives),
                     'depth_reached' => $evaluation->depth,
                     'win_chance' => $evaluation->hasScore() ? $evaluation->winChance() : null,
                 ])->save();
@@ -145,18 +153,33 @@ final class PositionAnalyzer
                 continue;
             }
 
-            $before = $this->evaluationOf($rows->get($position->ply - 1));
+            $beforeRow = $rows->get($position->ply - 1);
+            $before = $this->evaluationOf($beforeRow);
             $after = $this->evaluationOf($rows->get($position->ply));
             $row = $rows->get($position->ply);
 
-            if ($row === null || $before === null || $after === null) {
+            if ($row === null || $beforeRow === null || $before === null || $after === null) {
                 continue;
             }
 
-            $side = $this->rules->sideToMove($rows->get($position->ply - 1)->fen);
+            $side = $this->rules->sideToMove($beforeRow->fen);
             $classification = $this->classifier->classify($before, $after, $row->move_uci, $side);
 
-            $row->update(['classification' => $classification]);
+            $special = $this->specialDetector->detect(
+                before: $before,
+                after: $after,
+                playedUci: $row->move_uci,
+                sideToMove: $side,
+                sacrificeCp: $this->sacrificeCp($beforeRow, $side),
+                alternatives: $this->alternativesOf($beforeRow),
+            );
+
+            // Never call a move brilliant when it actually lost the game.
+            if ($special === MoveClassification::Brilliant && $classification === MoveClassification::Blunder) {
+                $special = null;
+            }
+
+            $row->update(['classification' => $special ?? $classification]);
 
             $loss = $this->accuracy->loss($before, $after, $side);
             if ($side === 'w') {
@@ -193,6 +216,56 @@ final class PositionAnalyzer
             pv: $row->pv ?? [],
             depth: $row->depth_reached ?? 0,
         );
+    }
+
+    /**
+     * Material the mover gives up along the engine's main line: own material
+     * lost minus material gained from the opponent. A queen trade while
+     * already up a queen therefore is no sacrifice.
+     */
+    private function sacrificeCp(AnalysisPosition $row, string $side): int
+    {
+        $opponent = $side === 'w' ? 'b' : 'w';
+        $maxPlies = max(1, (int) config('chess.classification.brilliant.max_pv_plies'));
+
+        $fen = $row->fen;
+        $own = $this->rules->materialFor($fen, $side);
+        $opponentMaterial = $this->rules->materialFor($fen, $opponent);
+
+        $minOwn = $own;
+        $maxOpponent = $opponentMaterial;
+
+        foreach (array_slice($row->pv ?? [], 0, $maxPlies) as $uci) {
+            $next = $this->rules->applyMove($fen, $uci);
+
+            if ($next === null) {
+                break;
+            }
+
+            $fen = $next;
+            $minOwn = min($minOwn, $this->rules->materialFor($fen, $side));
+            $maxOpponent = max($maxOpponent, $this->rules->materialFor($fen, $opponent));
+        }
+
+        return max(0, ($own - $minOwn) - ($maxOpponent - $opponentMaterial));
+    }
+
+    /**
+     * @return list<EngineEvaluation>
+     */
+    private function alternativesOf(AnalysisPosition $row): array
+    {
+        $alternatives = $row->alternatives ?? [];
+
+        return array_values(array_map(
+            fn (array $alternative) => new EngineEvaluation(
+                cp: $alternative['cp'] ?? null,
+                mate: $alternative['mate'] ?? null,
+                pv: $alternative['pv'] ?? [],
+                depth: $alternative['depth'] ?? 0,
+            ),
+            $alternatives,
+        ));
     }
 
     private function progress(int $analyzed, int $total): int

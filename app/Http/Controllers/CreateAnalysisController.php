@@ -74,11 +74,13 @@ class CreateAnalysisController extends Controller
     private function findOrCreateAnalysis(Game $game, int $depth): Analysis
     {
         $engineVersion = (string) config('chess.engine.version', 'unknown');
+        $analysisVersion = (int) config('chess.analysis_version');
 
         $analysis = Analysis::query()
             ->where('game_id', $game->id)
             ->where('depth', $depth)
             ->where('engine_version', $engineVersion)
+            ->where('analysis_version', $analysisVersion)
             ->latest()
             ->first();
 
@@ -91,6 +93,7 @@ class CreateAnalysisController extends Controller
             'depth' => $depth,
             'engine_name' => 'Stockfish',
             'engine_version' => $engineVersion,
+            'analysis_version' => $analysisVersion,
             'settings' => [
                 'threads' => (int) config('chess.engine.threads'),
                 'hash' => (int) config('chess.engine.hash'),

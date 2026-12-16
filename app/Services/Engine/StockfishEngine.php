@@ -136,6 +136,7 @@ final class StockfishEngine implements EngineInterface
 
         $deadline = microtime(true) + $this->positionTimeout;
         $best = null;
+        $alternatives = [];
 
         while (true) {
             $line = $this->readLine($deadline);
@@ -143,16 +144,21 @@ final class StockfishEngine implements EngineInterface
             if (str_starts_with($line, 'info ')) {
                 $info = UciParser::parseInfoLine($line);
 
-                if ($info !== null && $info['multipv'] === 1 && $info['bound'] === null) {
+                if ($info !== null && $info['bound'] === null) {
                     [$cp, $mate] = UciParser::toWhitePerspective($info['cp'], $info['mate'], $side);
 
-                    $best = new EngineEvaluation(
+                    $evaluation = new EngineEvaluation(
                         cp: $cp,
                         mate: $mate,
-                        bestMoveUci: null,
                         pv: array_slice($info['pv'], 0, $this->pvLength),
                         depth: $info['depth'],
                     );
+
+                    if ($info['multipv'] === 1) {
+                        $best = $evaluation;
+                    } else {
+                        $alternatives[$info['multipv']] = $evaluation;
+                    }
                 }
 
                 continue;
@@ -161,8 +167,13 @@ final class StockfishEngine implements EngineInterface
             if (str_starts_with($line, 'bestmove')) {
                 $bestMove = UciParser::parseBestMove($line);
 
+                ksort($alternatives);
+
                 if ($best === null) {
-                    return new EngineEvaluation(bestMoveUci: $bestMove);
+                    return new EngineEvaluation(
+                        bestMoveUci: $bestMove,
+                        alternatives: array_values($alternatives),
+                    );
                 }
 
                 return new EngineEvaluation(
@@ -171,6 +182,7 @@ final class StockfishEngine implements EngineInterface
                     bestMoveUci: $bestMove,
                     pv: $best->pv,
                     depth: $best->depth,
+                    alternatives: array_values($alternatives),
                 );
             }
         }

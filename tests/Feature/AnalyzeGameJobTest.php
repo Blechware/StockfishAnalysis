@@ -86,6 +86,51 @@ class AnalyzeGameJobTest extends TestCase
         $this->assertSame(5, AnalysisPosition::query()->where('analysis_id', $analysis->id)->distinct('ply')->count('ply'));
     }
 
+    public function test_great_move_is_detected_from_the_multipv_gap(): void
+    {
+        $engine = new FakeEngine([
+            new EngineEvaluation(
+                cp: 100,
+                bestMoveUci: 'e2e4',
+                depth: 8,
+                alternatives: [new EngineEvaluation(cp: -100, depth: 8)],
+            ),
+            new EngineEvaluation(cp: 120, depth: 8),
+        ]);
+
+        $game = Game::factory()->create(['pgn' => '1. e4 e5 1-0']);
+        $analysis = Analysis::factory()->for($game)->create(['depth' => 8]);
+
+        $this->runJob($analysis, $engine);
+
+        $positions = $analysis->refresh()->positions()->get()->keyBy('ply');
+        $this->assertSame(MoveClassification::Great, $positions[1]->classification);
+
+        // The alternative line is persisted for future features (e.g. UI).
+        $this->assertSame(-100, $positions[0]->alternatives[0]['cp']);
+    }
+
+    public function test_brilliant_sacrifice_is_detected_from_the_pv(): void
+    {
+        $engine = new FakeEngine([
+            new EngineEvaluation(cp: 20, bestMoveUci: 'e2e4', depth: 8),
+            new EngineEvaluation(cp: 20, depth: 8),
+            new EngineEvaluation(cp: 20, bestMoveUci: 'g1f3', depth: 8),
+            new EngineEvaluation(cp: 20, depth: 8),
+            // Black just played Nc6; White's best line is Nxe5 followed by Nxe5.
+            new EngineEvaluation(cp: 10, bestMoveUci: 'f3e5', pv: ['f3e5', 'c6e5'], depth: 8),
+            new EngineEvaluation(cp: 500, depth: 8),
+        ]);
+
+        $game = Game::factory()->create(['pgn' => '1. e4 e5 2. Nf3 Nc6 3. Nxe5 1-0']);
+        $analysis = Analysis::factory()->for($game)->create(['depth' => 8]);
+
+        $this->runJob($analysis, $engine);
+
+        $positions = $analysis->refresh()->positions()->get()->keyBy('ply');
+        $this->assertSame(MoveClassification::Brilliant, $positions[5]->classification);
+    }
+
     public function test_failed_job_marks_the_analysis_as_failed(): void
     {
         $analysis = $this->analysis();

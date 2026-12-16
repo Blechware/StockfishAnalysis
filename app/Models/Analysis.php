@@ -23,6 +23,7 @@ use Illuminate\Support\Carbon;
  * @property int $depth
  * @property string $engine_name
  * @property string $engine_version
+ * @property int $analysis_version
  * @property string|null $error
  * @property array<string, mixed>|null $settings
  * @property Game $game
@@ -39,6 +40,7 @@ class Analysis extends Model
         'depth',
         'engine_name',
         'engine_version',
+        'analysis_version',
         'settings',
         'status',
         'progress',
@@ -56,6 +58,7 @@ class Analysis extends Model
             'status' => AnalysisStatus::class,
             'progress' => 'integer',
             'depth' => 'integer',
+            'analysis_version' => 'integer',
             'white_accuracy' => 'float',
             'black_accuracy' => 'float',
             'started_at' => 'datetime',

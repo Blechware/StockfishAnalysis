@@ -84,4 +84,31 @@ class ChessRulesTest extends TestCase
         $this->expectException(InvalidGameException::class);
         $this->rules->sideToMove('not a fen');
     }
+
+    public function test_material_for_counts_piece_values(): void
+    {
+        $start = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
+        $expected = 8 * 100 + 2 * 320 + 2 * 330 + 2 * 500 + 900;
+
+        $this->assertSame($expected, $this->rules->materialFor($start, 'w'));
+        $this->assertSame($expected, $this->rules->materialFor($start, 'b'));
+
+        // Black queen missing.
+        $noBlackQueen = 'rnb1kbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
+        $this->assertSame($expected - 900, $this->rules->materialFor($noBlackQueen, 'b'));
+        $this->assertSame($expected, $this->rules->materialFor($noBlackQueen, 'w'));
+    }
+
+    public function test_apply_move(): void
+    {
+        $start = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
+
+        $after = $this->rules->applyMove($start, 'e2e4');
+        $this->assertNotNull($after);
+        $this->assertStringContainsString('4P3', $after);
+        $this->assertStringContainsString(' b KQkq ', $after);
+
+        $this->assertNull($this->rules->applyMove($start, 'e2e5'));
+        $this->assertNull($this->rules->applyMove($start, 'zz'));
+    }
 }

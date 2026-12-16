@@ -11,6 +11,7 @@ final readonly class EngineEvaluation
 {
     /**
      * @param  list<string>  $pv  Principal variation as UCI moves.
+     * @param  list<EngineEvaluation>  $alternatives  MultiPV lines 2..n (same position, White's perspective).
      */
     public function __construct(
         public ?int $cp = null,
@@ -18,6 +19,7 @@ final readonly class EngineEvaluation
         public ?string $bestMoveUci = null,
         public array $pv = [],
         public int $depth = 0,
+        public array $alternatives = [],
     ) {}
 
     public function hasScore(): bool

@@ -91,4 +91,39 @@ final class PChessRules implements ChessRulesInterface
 
         return null;
     }
+
+    public function materialFor(string $fen, string $color): int
+    {
+        $values = ['p' => 100, 'n' => 320, 'b' => 330, 'r' => 500, 'q' => 900, 'k' => 0];
+
+        $chess = new Chess($fen);
+        $material = 0;
+
+        foreach ($chess->board as $piece) {
+            if ($piece === null || $piece->getColor() !== $color) {
+                continue;
+            }
+
+            $material += $values[$piece->getType()] ?? 0;
+        }
+
+        return $material;
+    }
+
+    public function applyMove(string $fen, string $uci): ?string
+    {
+        if (strlen($uci) < 4) {
+            return null;
+        }
+
+        $chess = new Chess($fen);
+
+        $move = $chess->move([
+            'from' => substr($uci, 0, 2),
+            'to' => substr($uci, 2, 2),
+            'promotion' => strlen($uci) > 4 ? substr($uci, 4, 1) : null,
+        ]);
+
+        return $move === null ? null : $chess->fen();
+    }
 }
