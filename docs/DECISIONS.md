@@ -120,9 +120,11 @@ untouched but unused – anonymous access only, per spec.
 ## Board annotations and the future "brilliant" classification
 
 - The destination square of the played move shows the classification colour
-  plus a symbol badge; the origin square is outlined. Both derive from
-  `classificationStyles` in `resources/js/lib/chess.ts`.
+  plus an icon badge (`lucide-react`: star, check, triangle-alert, x,
+  octagon-x); the origin square is outlined. Colours come from
+  `classificationStyles` in `resources/js/lib/chess.ts`, icons from
+  `ClassificationIcon.tsx`.
 - There is no `brilliant` classification yet. Adding one later only requires a
-  new `MoveClassification` case, a style-map entry and a classifier heuristic
-  (e.g. sacrifice detection); the DB column is a string, so no migration is
-  needed.
+  new `MoveClassification` case, a style-map entry, an icon mapping (e.g.
+  `Sparkles`) and a classifier heuristic (e.g. sacrifice detection); the DB
+  column is a string, so no migration is needed.
