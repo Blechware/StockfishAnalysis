@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 
-ARG PHP_VERSION=8.4
+ARG PHP_VERSION=8.5
 ARG NODE_VERSION=22
 
 ########################################
@@ -30,10 +30,13 @@ RUN npm run build
 ########################################
 # 3) PHP runtime (php-fpm) + Stockfish
 ########################################
-FROM php:${PHP_VERSION}-fpm-bookworm AS app
+FROM php:${PHP_VERSION}-fpm-trixie AS app
 
 ARG STOCKFISH_URL=https://github.com/official-stockfish/Stockfish/releases/download/sf_19/stockfish-linux-x86-64-universal.tar.gz
 ARG STOCKFISH_SHA256=9defc0d4e55d49c65a6d042f3e571a39fcea499ade6dbe741b53b8c65e03611f
+
+ENV STOCKFISH_PATH=/usr/local/bin/stockfish \
+    STOCKFISH_VERSION=sf_19
 
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
@@ -44,7 +47,6 @@ RUN apt-get update \
         unzip \
     && docker-php-ext-install -j"$(nproc)" \
         bcmath \
-        opcache \
         pcntl \
         pdo_pgsql \
         zip \
@@ -79,3 +81,11 @@ USER www-data
 
 ENTRYPOINT ["entrypoint"]
 CMD ["php-fpm"]
+
+########################################
+# 4) Web server (nginx) for production
+########################################
+FROM nginx:stable-alpine AS web
+COPY docker/nginx/default.conf /etc/nginx/conf.d/default.conf
+COPY public /var/www/html/public
+COPY --from=assets /app/public/build /var/www/html/public/build

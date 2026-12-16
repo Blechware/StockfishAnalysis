@@ -1,0 +1,79 @@
+name: chess-analysis
+
+x-app: &app
+  image: chess-analysis-app:latest
+  env_file: .env
+  restart: unless-stopped
+
+services:
+  init:
+    <<: *app
+    restart: "no"
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    command: sh -c "php artisan migrate --force && php artisan db:seed --force"
+
+  app:
+    <<: *app
+    depends_on:
+      init:
+        condition: service_completed_successfully
+
+  web:
+    build:
+      context: .
+      target: web
+    image: chess-analysis-web:latest
+    restart: unless-stopped
+    ports:
+      - "80:80"
+    depends_on:
+      - app
+
+  worker:
+    <<: *app
+    depends_on:
+      init:
+        condition: service_completed_successfully
+    command: php artisan queue:work --queue=analysis --sleep=1 --tries=1 --timeout=${CHESS_ENGINE_JOB_TIMEOUT:-3600}
+
+  scheduler:
+    <<: *app
+    depends_on:
+      init:
+        condition: service_completed_successfully
+    command: php artisan schedule:work
+
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DB_DATABASE:-chess}
+      POSTGRES_USER: ${DB_USERNAME:-chess}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-secret}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME:-chess} -d ${DB_DATABASE:-chess}"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: redis-server --appendonly yes
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+volumes:
+  db-data:
+  redis-data:

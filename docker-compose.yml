@@ -1,0 +1,98 @@
+name: chess-analysis
+
+x-app: &app
+  build:
+    context: .
+    target: app
+    args:
+      PHP_VERSION: ${PHP_VERSION:-8.5}
+  image: chess-analysis-app:dev
+  env_file: .env
+  volumes:
+    - ./:/var/www/html
+    - app-storage:/var/www/html/storage
+    - app-bootstrap-cache:/var/www/html/bootstrap/cache
+
+services:
+  # One-shot: migrations + reference data. Everything else waits for it.
+  init:
+    <<: *app
+    restart: "no"
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    command: sh -c "php artisan migrate --force && php artisan db:seed --force"
+
+  app:
+    <<: *app
+    depends_on:
+      init:
+        condition: service_completed_successfully
+
+  web:
+    image: nginx:stable-alpine
+    ports:
+      - "8080:80"
+    volumes:
+      - ./:/var/www/html:ro
+      - ./docker/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      - app
+
+  worker:
+    <<: *app
+    depends_on:
+      init:
+        condition: service_completed_successfully
+    command: php artisan queue:work --queue=analysis --sleep=1 --tries=1 --timeout=${CHESS_ENGINE_JOB_TIMEOUT:-3600}
+
+  scheduler:
+    <<: *app
+    depends_on:
+      init:
+        condition: service_completed_successfully
+    command: php artisan schedule:work
+
+  # Dev only: Vite hot reload. Drop this service in production.
+  vite:
+    image: node:22-alpine
+    working_dir: /var/www/html
+    user: "${VITE_UID:-1000}:${VITE_GID:-1000}"
+    volumes:
+      - ./:/var/www/html
+    command: npm run dev -- --host 0.0.0.0
+    ports:
+      - "5173:5173"
+
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: ${DB_DATABASE:-chess}
+      POSTGRES_USER: ${DB_USERNAME:-chess}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-secret}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME:-chess} -d ${DB_DATABASE:-chess}"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+
+  redis:
+    image: redis:7-alpine
+    command: redis-server --appendonly yes
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+
+volumes:
+  db-data:
+  redis-data:
+  app-storage:
+  app-bootstrap-cache:
