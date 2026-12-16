@@ -1,3 +1,4 @@
+import ClassificationIcon from '@/components/ClassificationIcon';
 import type { AnalysisPosition } from '@/types';
 import { classificationStyles, moveNumber } from '@/lib/chess';
 
@@ -51,9 +52,10 @@ export default function MoveList({ positions, currentPly, onSelect }: MoveListPr
                                 >
                                     <span>{move.move_san}</span>
                                     {move.classification !== null && (
-                                        <span className={classificationStyles[move.classification].className}>
-                                            {classificationStyles[move.classification].symbol}
-                                        </span>
+                                        <ClassificationIcon
+                                            classification={move.classification}
+                                            className={`size-3.5 shrink-0 ${classificationStyles[move.classification].className}`}
+                                        />
                                     )}
                                 </button>
                             ),

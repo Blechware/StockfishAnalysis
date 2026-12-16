@@ -1,5 +1,6 @@
 import type { CSSProperties } from 'react';
 import { Chessboard } from 'react-chessboard';
+import ClassificationIcon from '@/components/ClassificationIcon';
 import { classificationStyles, squarePosition, uciSquares } from '@/lib/chess';
 import type { MoveClassification } from '@/types';
 
@@ -54,18 +55,18 @@ export default function Board({
                 }}
             />
 
-            {badge !== null && style !== null && (
+            {badge !== null && style !== null && classification !== null && (
                 <span
                     aria-label={`Move classification: ${classification}`}
-                    title={classification ?? undefined}
-                    className="pointer-events-none absolute z-10 grid size-5 place-items-center rounded-full bg-white text-[11px] font-bold shadow-md ring-1 ring-black/10 sm:size-6 sm:text-xs dark:bg-slate-900 dark:ring-white/20"
+                    title={classification}
+                    className="pointer-events-none absolute z-10 grid size-5 place-items-center rounded-full bg-white shadow-md ring-1 ring-black/10 sm:size-6 dark:bg-slate-900 dark:ring-white/20"
                     style={{
                         left: `calc(${badge.left}% + 3px)`,
                         top: `calc(${badge.top}% + 3px)`,
                         color: style.badgeColor,
                     }}
                 >
-                    {style.symbol}
+                    <ClassificationIcon classification={classification} className="size-3.5 sm:size-4" />
                 </span>
             )}
         </div>

@@ -54,34 +54,29 @@ export function squarePosition(square: string, orientation: 'white' | 'black'): 
 
 export const classificationStyles: Record<
     MoveClassification,
-    { symbol: string; className: string; boardColor: string; badgeColor: string }
+    { className: string; boardColor: string; badgeColor: string }
 > = {
     best: {
-        symbol: '★',
         className: 'text-emerald-600 dark:text-emerald-400',
         boardColor: 'rgba(16, 185, 129, 0.45)',
         badgeColor: '#059669',
     },
     good: {
-        symbol: '✓',
         className: 'text-slate-500 dark:text-slate-400',
         boardColor: 'rgba(100, 116, 139, 0.35)',
         badgeColor: '#475569',
     },
     inaccuracy: {
-        symbol: '?!',
         className: 'text-amber-600 dark:text-amber-400',
         boardColor: 'rgba(245, 158, 11, 0.45)',
         badgeColor: '#d97706',
     },
     mistake: {
-        symbol: '?',
         className: 'text-orange-600 dark:text-orange-400',
         boardColor: 'rgba(249, 115, 22, 0.5)',
         badgeColor: '#ea580c',
     },
     blunder: {
-        symbol: '??',
         className: 'text-red-600 dark:text-red-400',
         boardColor: 'rgba(239, 68, 68, 0.5)',
         badgeColor: '#dc2626',
