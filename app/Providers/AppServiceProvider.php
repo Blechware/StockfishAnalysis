@@ -7,6 +7,7 @@ use App\Contracts\EngineInterface;
 use App\Services\Analysis\MoveClassifier;
 use App\Services\Chess\PChessRules;
 use App\Services\Engine\StockfishEngine;
+use App\Services\Import\ChessComImporter;
 use App\Services\Import\ImporterManager;
 use App\Services\Import\LichessImporter;
 use App\Services\Import\PgnImporter;
@@ -29,8 +30,9 @@ class AppServiceProvider extends ServiceProvider
 
         $this->app->bind(MoveClassifier::class, fn () => MoveClassifier::fromConfig());
 
-        $this->app->bind(ImporterManager::class, fn () => new ImporterManager([
+        $this->app->bind(ImporterManager::class, fn ($app) => new ImporterManager([
             new LichessImporter,
+            $app->make(ChessComImporter::class),
             new PgnImporter,
         ]));
     }
@@ -48,6 +50,10 @@ class AppServiceProvider extends ServiceProvider
 
         RateLimiter::for('analysis-poll', fn (Request $request) => Limit::perMinute(
             (int) config('chess.rate_limits.poll_per_minute')
+        )->by($request->ip()));
+
+        RateLimiter::for('chesscom', fn (Request $request) => Limit::perMinute(
+            (int) config('chess.rate_limits.chesscom_per_minute')
         )->by($request->ip()));
     }
 }

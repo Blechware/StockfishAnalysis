@@ -66,8 +66,24 @@ return [
         'max_plies' => (int) env('CHESS_MAX_PLIES', 300),
         'allowed_hosts' => ['lichess.org', 'www.lichess.org'],
         'http_timeout' => (int) env('CHESS_IMPORT_TIMEOUT', 10),
-        'max_response_bytes' => (int) env('CHESS_IMPORT_MAX_RESPONSE_BYTES', 524288),
+        'max_response_bytes' => (int) env('CHESS_IMPORT_MAX_RESPONSE_BYTES', 5242880),
         'user_agent' => env('CHESS_IMPORT_USER_AGENT', 'ChessAnalysisTool/1.0 (+https://github.com/Blechware/StockfishAnalysis)'),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Chess.com (official Published-Data API)
+    |--------------------------------------------------------------------------
+    |
+    | The API is read-only and needs no authentication. Games are only
+    | available per player and month, so a username is required.
+    |
+    */
+    'chesscom' => [
+        'api_base' => 'https://api.chess.com/pub',
+        'months' => (int) env('CHESS_CHESSCOM_MONTHS', 1),
+        'max_games' => (int) env('CHESS_CHESSCOM_MAX_GAMES', 20),
+        'cache_ttl' => (int) env('CHESS_CHESSCOM_CACHE_TTL', 3600),
     ],
 
     /*
@@ -82,6 +98,7 @@ return [
     'rate_limits' => [
         'create_per_minute' => (int) env('CHESS_RATE_LIMIT_CREATE', 10),
         'poll_per_minute' => (int) env('CHESS_RATE_LIMIT_POLL', 120),
+        'chesscom_per_minute' => (int) env('CHESS_RATE_LIMIT_CHESSCOM', 30),
     ],
 
     /*

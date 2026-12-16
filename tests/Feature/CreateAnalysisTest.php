@@ -62,7 +62,7 @@ class CreateAnalysisTest extends TestCase
         Queue::fake();
 
         $this->post('/analyses', ['input' => 'https://www.chess.com/game/live/123456', 'depth' => 10])
-            ->assertSessionHasErrors(['input' => 'Chess.com links are not supported yet. Please paste the PGN instead.']);
+            ->assertSessionHasErrors(['input' => 'Use the Chess.com tab to pick a game by username, or paste the PGN.']);
     }
 
     public function test_licherss_404_is_reported(): void

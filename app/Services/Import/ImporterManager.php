@@ -30,7 +30,7 @@ final class ImporterManager
         $host = parse_url($input, PHP_URL_HOST);
         if (is_string($host) && str_contains(strtolower($host), 'chess.com')) {
             throw new InvalidGameException(
-                'Chess.com links are not supported yet. Please paste the PGN instead.'
+                'Use the Chess.com tab to pick a game by username, or paste the PGN.'
             );
         }
 
