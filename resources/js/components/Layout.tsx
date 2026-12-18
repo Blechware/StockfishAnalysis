@@ -17,7 +17,7 @@ export default function Layout({ children, title, subtitle }: LayoutProps) {
                 Skip to content
             </a>
 
-            <header className="sticky top-0 z-40 border-b border-line bg-page/85 backdrop-blur">
+            <header className="sticky top-0 z-40 border-b border-line bg-surface/85 backdrop-blur">
                 <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
                     <Link href="/" className="group flex items-center gap-2.5">
                         <span className="grid size-9 place-items-center rounded-2xl bg-primary text-lg text-white shadow-sm transition group-hover:scale-105 dark:text-[#111322]">
@@ -32,7 +32,7 @@ export default function Layout({ children, title, subtitle }: LayoutProps) {
                     </Link>
 
                     <div className="flex items-center gap-2">
-                        <span className="hidden rounded-full border border-line bg-surface px-3 py-1.5 text-xs font-medium text-muted md:block">
+                        <span className="hidden rounded-full border border-line bg-page px-3 py-1.5 text-xs font-medium text-muted md:block">
                             Stockfish-powered game review
                         </span>
                         <ThemeToggle />

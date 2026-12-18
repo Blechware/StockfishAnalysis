@@ -32,11 +32,11 @@
 }
 
 :root {
-    --kn-page: #f8fafc;
-    --kn-tint: #eef2ff;
+    --kn-page: #e9eef5;
+    --kn-tint: #dbe4ff;
     --kn-surface: #ffffff;
-    --kn-elevated: #f8fafc;
-    --kn-line: #e0e7ff;
+    --kn-elevated: #f1f5f9;
+    --kn-line: #c3cfef;
     --kn-ink: #1e1b4b;
     --kn-muted: #64748b;
     --kn-primary: #4f46e5;

@@ -67,6 +67,7 @@ function Donut({
                                 fill="none"
                                 stroke={SUMMARY_CATEGORIES[category].color}
                                 strokeWidth={emphasized ? 12 : 10}
+                                strokeLinecap="round"
                                 strokeDasharray={`${length} ${CIRCUMFERENCE - length}`}
                                 strokeDashoffset={dashOffset}
                                 transform="rotate(-90 50 50)"

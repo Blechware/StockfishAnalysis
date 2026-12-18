@@ -24,7 +24,9 @@ export default function ClassificationBadge({
             role="img"
             aria-label={meta.label}
             title={meta.label}
-            className={`inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 font-mono text-[10px] leading-none font-semibold ${className}`}
+            className={`inline-flex items-center justify-center gap-1 rounded-full font-mono text-[10px] leading-none font-semibold ${
+                withLabel ? 'px-1.5 py-0.5' : 'size-[18px] shrink-0 p-0'
+            } ${className}`}
             style={{ color: meta.color, backgroundColor: `${meta.color}22` }}
         >
             <span aria-hidden>{meta.symbol}</span>

@@ -17,7 +17,6 @@ import EvalGraph from '@/components/EvalGraph';
 import Layout from '@/components/Layout';
 import MoveList from '@/components/MoveList';
 import ProgressBar from '@/components/ProgressBar';
-import ThemeToggle from '@/components/ThemeToggle';
 import TurningPoints from '@/components/TurningPoints';
 import { useAnalysis } from '@/hooks/useAnalysis';
 import { formatEvaluation, moveNumber, winChancePercent } from '@/lib/chess';
@@ -185,8 +184,6 @@ export default function Analysis({ analysis: initial }: AnalysisPageProps) {
                             {opening.ply !== null && <> · left theory at ply {opening.ply}</>}
                         </p>
                     </div>
-
-                    <ThemeToggle withLabel />
                 </div>
 
                 <div className="mt-3 grid grid-cols-2 gap-2 sm:max-w-md">
